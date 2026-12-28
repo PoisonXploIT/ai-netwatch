@@ -88,7 +88,9 @@ class TestGrouping(EventsFilterBase):
         m = hf["members"][0]
         for key in ("id", "dest_ip", "dest_port", "first_seen", "last_seen", "seen_count"):
             self.assertIn(key, m, f"falta el campo {key} en el detalle")
-        self.assertTrue(any(x["dest_ip"] == "2600:1" for x in hf["members"]))
+        ips = {x["dest_ip"] for x in hf["members"]}
+        self.assertEqual(len(ips), 10)
+        self.assertLessEqual(ips, {f"2600:{i}" for i in range(12)})
 
     def test_group_none_returns_flat(self):
         self._obs("python.exe", "2600:1", catalog="huggingface.co")
