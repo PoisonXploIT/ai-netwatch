@@ -207,6 +207,21 @@ button.monitor-toggle.paused {
   background: var(--v-bad-bg);
 }
 
+/* Enlace a la hermana Atalaya en la cabecera: mismo alto y bordes que un boton
+   secundario, con las variables del tema (claro y oscuro). */
+a.hermana {
+  background: var(--btn-bg);
+  color: var(--text);
+  border: 1px solid var(--btn-border);
+  border-radius: var(--r-md);
+  padding: 6px 14px;
+  font-size: var(--fs-md);
+  text-decoration: none;
+  white-space: nowrap;
+  display: inline-block;
+}
+a.hermana:hover { border-color: var(--accent); }
+
 .table-wrap { overflow-x: auto; }
 
 table { width: 100%; border-collapse: collapse; font-size: var(--fs-md); }

@@ -6,6 +6,7 @@ Resumido; lo detallado esta en el historial de git y en las notas del vault.
 
 - Contenido de las llamadas LLM: se mantiene guardado (cifrado con DPAPI) por ser objeto de estudio; revisar la retención si deja de usarse.
 - Medir el efecto del modo `jev_minimal` (S-07) sobre la concordancia Jev/LAYA.
+- Enlace a Atalaya (127.0.0.1:8780) en la cabecera; Atalaya tiene el suyo de vuelta.
 
 ## v2.9.2 (2026-11-21) — CSV sin fórmulas y textos de cifrado
 
