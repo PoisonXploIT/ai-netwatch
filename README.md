@@ -19,6 +19,28 @@ Detalle completo en `CHANGELOG.md`; esto es lo esencial.
 - **LLM local** (OpenAI-compatible, SOLO loopback, sin key): explicaciones tecnicas en espanol de los eventos marcados.
 - Fail-safe: sin IA configurada la vista clasica funciona igual; ningun error de IA rompe el monitor.
 - Sin dependencias nuevas: FastAPI + stdlib (el monitor usa `Get-NetTCPConnection` via PowerShell).
+- **Segunda opinion local con LAYA**: un modelo propio ajustado corre en `127.0.0.1:8787` y tria los mismos
+  eventos que Jev. La UI compara ambos lado a lado: gauge de acuerdo, columna
+  "vs LAYA" en la tabla de Jev y una pestana propia de **Discrepancias**.
+  Jev sigue siendo el juez; LAYA es additive y fail-safe.
+- **Juicio en prosa del LLM local**: ademas de la etiqueta tipada
+  (`confirm/refuta/insuficiente`), el modelo escribe un parrafo en lenguaje llano
+  explicando que hace ese proceso, que dice el patron temporal (sesiones, horas,
+  beaconing, autonomia) y si el veredicto tipado es defendible, con la evidencia
+  que falta para decidir.
+- **Triaje grafico**: donut de distribucion de veredictos, donut de acuerdo
+  Jev/LAYA, barras de criticidad y de confianza, histograma de sesiones por hora
+  UTC y barras por proveedor. Todo SVG, con la geometria en atributos y el color
+  en CSS (CSP estricta, sin `unsafe-inline`).
+- **Seguridad**: guard de origen en todos los POST, CORS deny-all, CSP estricta,
+  token de sesion, audit log sin secretos, key de Jev cifrada con DPAPI y
+  expuesta solo como fingerprint de 8 caracteres, prompts y respuestas del
+  inspector cifrados, puerto del inspector restringido a 8000-9999 con deteccion
+  de colision.
+- **LLM Inspector**: resumen agregado (llamadas, latencia media/mediana/p95,
+  tokens, llamadas fallidas), histograma de latencia y egress total en bytes.
+- **Colector de bytes remotos** (ETW Kernel-Network, opt-in): tarea programada
+  elevada que corre `pythonw.exe` sin abrir consola cada 10 minutos.
 
 ## Limitaciones honestas
 
@@ -244,7 +266,7 @@ Dentro de la propia interfaz (tarjeta *Guia de uso*, enlace en el header): que v
 ## AI NetWatch y Atalaya
 
 - **AI NetWatch** (este repo) mira solo la IA: salidas de red a proveedores de IA, LLM Inspector y triaje.
-- **[Atalaya](https://github.com/PoisonXploIT/atalaya)** mira el equipo entero una vez al dia (capacidades, puertas, red) y enlaza aqui. La cabecera de este panel tiene un enlace a Atalaya (127.0.0.1:8780).
+- **[Atalaya](https://github.com/PoisonXploIT/atalaya)** mira el equipo entero: quien habla con quien, que puertas estan abiertas y que ha cambiado desde ayer. Marca los destinos de IA y enlaza aqui para el detalle. La cabecera de este panel tiene un enlace a Atalaya (127.0.0.1:8780).
 
 Cada una funciona sin la otra: son paneles aparte y cada una guarda sus propios datos.
 
