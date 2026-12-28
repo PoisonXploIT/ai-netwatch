@@ -1,6 +1,6 @@
 # Dependencias directas del servidor (el producto es stdlib + FastAPI).
 # Instalacion local:  uv pip install --python .venv/Scripts/python.exe -r requirements.txt
-fastapi>=0.140
+fastapi>=0.168.5
 uvicorn>=0.30
 
 # Herramientas de calidad (Bloque 4 / CI): lint, tipos y tests.
