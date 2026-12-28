@@ -1,33 +1,18 @@
-# AI NetWatch (v2.6)
+# AI NetWatch
 
 Monitor local de **salidas de red hacia proveedores cloud IA** (OpenAI/Azure, Anthropic, Google, TypeSafe/Jev, Groq, OpenRouter, Mistral, Cohere, Hugging Face, DeepSeek, xAI, Together, Replicate...). Lo que ve: **proceso (+ruta completa con Sysmon) + destino IP/puerto + protocolo TCP/UDP + periodicidad + dominio real por SNI, en TLS TCP y QUIC/HTTP-3** de cada conexion establecida a un destino IA. Incluye estadisticas diarias (7+ dias), export JSON/CSV y tema claro/oscuro.
 
-## Novedades de v2.6 (2026-10-25)
+## Novedades (v2.7 a v2.9.2)
 
-- **Segunda opinion local con LAYA**: un modelo fine-tuned propio (checkpoint
-  `ft-multilingual-2026-10-08-v4`) corre en `127.0.0.1:8787` y tria los mismos
-  eventos que Jev. La UI compara ambos lado a lado: gauge de acuerdo, columna
-  "vs LAYA" en la tabla de Jev y una pestana propia de **Discrepancias**.
-  Jev sigue siendo el juez; LAYA es additive y fail-safe.
-- **Juicio en prosa del LLM local**: ademas de la etiqueta tipada
-  (`confirm/refuta/insuficiente`), el modelo escribe un parrafo en lenguaje llano
-  explicando que hace ese proceso, que dice el patron temporal (sesiones, horas,
-  beaconing, autonomia) y si el veredicto tipado es defendible, con la evidencia
-  que falta para decidir.
-- **Triaje grafico**: donut de distribucion de veredictos, donut de acuerdo
-  Jev/LAYA, barras de criticidad y de confianza, histograma de sesiones por hora
-  UTC y barras por proveedor. Todo SVG, con la geometria en atributos y el color
-  en CSS (CSP estricta, sin `unsafe-inline`).
-- **Seguridad**: guard de origen en todos los POST, CORS deny-all, CSP estricta,
-  token de sesion, audit log sin secretos, key de Jev cifrada con DPAPI y
-  expuesta solo como fingerprint de 8 caracteres, prompts y respuestas del
-  inspector cifrados, puerto del inspector restringido a 8000-9999 con deteccion
-  de colision.
-- **LLM Inspector**: resumen agregado (llamadas, latencia media/mediana/p95,
-  tokens, llamadas fallidas), histograma de latencia y egress total en bytes.
-- **Colector de bytes remotos** (ETW Kernel-Network, opt-in): tarea programada
-  elevada que corre `pythonw.exe` sin abrir consola cada 10 minutos.
-- Suite: 504 tests, ruff y mypy en CI.
+Detalle completo en `CHANGELOG.md`; esto es lo esencial.
+
+- **v2.7** (2026-11-21): UI profesional y accesibilidad (pestanas operables por teclado, foco visible, contraste AA por test, cabecera fija) y seguridad de lecturas: token de sesion obligatorio tambien en lecturas sensibles (exports, evidencia), comparado en tiempo constante, Origin validado por esquema/host/puerto y cabeceras Permissions-Policy, COOP, CORP y CSP con `object-src` y `form-action`.
+- **v2.8** (2026-11-21): el JavaScript de la consola repartido en scripts pequenos (`static/js/01-base.js` a `11-config.js`, mas `theme.js` y `app.js`), con test de higiene que los lee todos y test de humo que comprueba que el servidor los sirve.
+- **v2.9** (2026-11-21): segunda pasada estetica (controles y scroll con los colores del tema, filas de tabla juntadas por organizacion, subpestanas en Hallazgos, Eventos e IA).
+- **v2.9.1** (2026-11-21): cierre operativo; el LLM Inspector exporta sus llamadas como log legible, CSV o JSONL desde la tarjeta (`/api/llm/calls/export?format=txt`).
+- **v2.9.2** (2026-11-21): los dos CSV neutralizan las celdas que Excel abriria como formula; textos de la consola al dia: el contenido guardado del inspector va cifrado con DPAPI, no en claro.
+
+## Caracteristicas
 
 - Solo loopback (`127.0.0.1`), puerto 8790.
 - **Jev (TypeSafe)** como juez de criticidad, a demanda (boton *Triar eventos con Jev*): clasificacion `expected_ai_use / background_exfil_suspect / telemetry_noise / unrelated`, criticidad 0-3, accion inmediata y **probabilidad de falso positivo** derivada.
@@ -95,30 +80,24 @@ Reverse proxy **solo stdlib** en loopback para inspeccionar las llamadas HTTP de
 - **Enlace local**: cada llamada intenta enlazarse con el evento de red del mismo destino, proceso y ventana temporal (120 s), si ese destino esta siendo vigilado.
 - Toggle en vivo en la UI (tarjeta *LLM Inspector*); para inspeccionar, apunta el cliente al puerto del proxy.
 - **Limite honesto**: solo cubre el LLM local (HTTP plano en loopback). Un proveedor remoto viaja cifrado y su contenido no se ve; de el se ve la conexion (eventos de red), no el prompt.
-- **Privacidad**: prompts/respuestas quedan en claro en `llm_calls.db`. `POST /api/llm/calls/reset` (`{"confirm": true}`) los borra.
+- **Privacidad**: prompts/respuestas quedan cifrados con DPAPI en `llm_calls.db` (desde la 2.9; lo que ya estaba en claro se re-cifra al arrancar, ligados a la cuenta de usuario). `POST /api/llm/calls/reset` (`{"confirm": true}`) los borra.
 
 ## Arranque
 
-El venv ya existe (`C:\Users\Sammi\ai-netwatch\.venv`, creado con `uv`, Python 3.12 +
-fastapi 0.141.1 + uvicorn 0.53.0). Arranque unificado con los demas servicios locales
-(puerto 8790):
+Requisitos: Python 3.12 (el que usa el CI y `mypy.ini`) y Windows (usa DPAPI y PowerShell del sistema; Sysmon y tshark opcionales). Desde la carpeta del repo:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File C:\Users\Sammi\scripts\services-up.ps1 -Service ai-netwatch -Wait
-# -Status estado, -Stop parar; log en C:\Users\Sammi\logs\servicios\services-up.log
+python -m venv .venv
+.\.venv\Scripts\python -m pip install -r requirements.txt
 ```
 
-Arranque automatico al iniciar sesion (y tras un reinicio): `services-up.ps1` servicio
-`ai-netwatch` (8790), lanzado por `...\Startup\servicios-locales.vbs` con watchdog cada 120 s.
-Recrear el entorno desde cero si hace falta:
+Lanzar el servidor (solo loopback, puerto 8790; asi lo indica el propio `server.py`):
 
 ```powershell
-cd C:\Users\Sammi\ai-netwatch
-uv venv --python 3.12
-uv pip install fastapi uvicorn
+.\.venv\Scripts\python -m uvicorn server:app --host 127.0.0.1 --port 8790
 ```
 
-Abrir `http://127.0.0.1:8790`. La config es **persistente** (`data/config.json`): key Jev, LLM local (URL loopback + modelo), hosts extra (IP o dominio propios que quieras vigilar), toggle Sysmon y toggle tshark sobreviven al reinicio.
+Abrir `http://127.0.0.1:8790`. La config es **persistente** (`data/config.json`): key Jev, LLM local (URL loopback + modelo), hosts extra (IP o dominio propios que quieras vigilar), toggle Sysmon y toggle tshark sobreviven al reinicio. El token de sesion vive en memoria: se regenera en cada arranque.
 
 ## Motor de reglas (v2.2)
 
@@ -262,10 +241,17 @@ CI en GitHub Actions (`.github/workflows/ci.yml`, Windows): `ruff check .`, `myp
 
 Dentro de la propia interfaz (tarjeta *Guia de uso*, enlace en el header): que ve y que no ve, fuentes de datos (polling/Sysmon/tshark), lectura de veredictos Jev, LLM local (explicador, no juez), LLM Inspector (R3), estadisticas/reset, exportacion, configuracion y el modelo de seguridad/privacidad. Contenido estatico: ninguna entrada del usuario se renderiza (sin superficie XSS).
 
+## AI NetWatch y Atalaya
+
+- **AI NetWatch** (este repo) mira solo la IA: salidas de red a proveedores de IA, LLM Inspector y triaje.
+- **[Atalaya](https://github.com/PoisonXploIT/atalaya)** mira el equipo entero una vez al dia (capacidades, puertas, red) y enlaza aqui. La cabecera de este panel tiene un enlace a Atalaya (127.0.0.1:8780).
+
+Cada una funciona sin la otra: son paneles aparte y cada una guarda sus propios datos.
+
 ## Tests
 
 ```powershell
 .\.venv\Scripts\python -m unittest discover tests -v
 ```
 
-(sin red; HTTP mockeado; incluye la suite de seguridad)
+(sin red; HTTP mockeado; incluye la suite de seguridad). 576 pruebas, ultima ejecucion 2026-12-28.
